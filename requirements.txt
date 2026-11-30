@@ -1,0 +1,18 @@
+# AI / 音声認識
+openai-whisper>=20231117
+torch>=2.0.0
+
+# ローカルLLM（Gemma等）
+transformers>=4.36.0
+accelerate>=0.25.0
+
+# 動画処理
+opencv-python>=4.8.0
+scenedetect>=0.6.3
+
+# Blender制御
+# ※ bpyはBlender内蔵のPythonを使うため、ここにはblenderのCLI起動用ライブラリのみ
+psutil>=5.9.0
+
+# ユーティリティ
+numpy>=1.24.0
