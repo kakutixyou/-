@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "character",
+  "character": {
+    "id": "hero-01",
+    "name": "Hero",
+    "body": {
+      "height": 1.75,
+      "build": "medium"
+    },
+    "appearance": {
+      "skin": "#d6a078",
+      "hair": "#202020",
+      "outfit": "#3b82f6"
+    },
+    "expression": "neutral",
+    "pose": "idle"
+  }
+}
