@@ -1,0 +1,53 @@
+import React, { useRef, useState } from 'react';
+import { AppearanceEditor, BodyEditor, ExpressionEditor, PoseEditor } from './components/CharacterEditors';
+import { CharacterPreview } from './components/CharacterPreview';
+import { TimelineKeyframeEditor } from './components/TimelineKeyframeEditor';
+import { exportCharacterJson } from './export/CharacterJsonExport';
+import { useCharacterHistory } from './hooks/useCharacterHistory';
+import { DEFAULT_CHARACTER } from './types/character.types';
+import type { CharacterConfig } from './types/character.types';
+import { validateCharacterFile } from './types/character.validation';
+import { DEFAULT_TIMELINE } from './types/timeline.types';
+import type { CharacterTimeline } from './types/timeline.types';
+
+export default function App() {
+  const history = useCharacterHistory<CharacterConfig>(structuredClone(DEFAULT_CHARACTER));
+  const [timeline, setTimeline] = useState<CharacterTimeline>(structuredClone(DEFAULT_TIMELINE));
+  const [importError, setImportError] = useState('');
+  const fileInput = useRef<HTMLInputElement>(null);
+  const character = history.value;
+  const update = <K extends keyof CharacterConfig>(key: K, value: CharacterConfig[K]) => history.set({ ...character, [key]: value });
+
+  const importJson = async (file?: File) => {
+    if (!file) return;
+    try {
+      const value: unknown = JSON.parse(await file.text());
+      if (!validateCharacterFile(value)) throw new Error('Character JSONの形式が正しくありません');
+      history.set(structuredClone(value));
+      setImportError('');
+    } catch (error) {
+      setImportError(error instanceof Error ? error.message : '読み込みに失敗しました');
+    }
+  };
+
+  return (
+    <main className="app-shell">
+      <header className="topbar"><a className="brand" href="#top"><span className="brand-mark">C</span><span>CHARACTER<span class="brand-light">STUDIO</span></span></a><div className="topbar-actions"><button type="button" onClick={history.undo} disabled={!history.canUndo}>Undo</button><button type="button" onClick={history.redo} disabled={!history.canRedo}>Redo</button><button type="button" onClick={() => fileInput.current?.click()}>IMPORT JSON</button></div><input ref={fileInput} className="hidden-input" type="file" accept=".json,application/json" onChange={(event) => void importJson(event.target.files?.[0])} /></header>
+      <div className="workspace" id="top">
+        {importError && <div className="notice error">{importError}</div>}
+        <section className="intro"><div className="eyebrow">3D CHARACTER WORKSPACE <span>·</span> 02</div><h1>Make a character<br /><em>your own.</em></h1><p>基本設定とアニメーションを編集し、Blender用データを書き出します。</p></section>
+        <div className="workspace-grid">
+          <div className="edit-column">
+            <section className="editor-card name-card"><label className="field"><span>キャラクター名</span><input type="text" maxLength={60} value={character.name} onChange={(event) => update('name', event.target.value)} /></label></section>
+            <AppearanceEditor value={character.appearance} onChange={(value) => update('appearance', value)} />
+            <BodyEditor value={character.body} onChange={(value) => update('body', value)} />
+            <div className="editor-pair"><ExpressionEditor value={character.expression} onChange={(value) => update('expression', value)} /><PoseEditor value={character.pose} onChange={(value) => update('pose', value)} /></div>
+          </div>
+          <aside className="preview-column"><CharacterPreview character={character} /><div className="export-card"><div><span className="export-icon">↗</span><div><strong>Blender用に書き出す</strong><p>キャラクターとタイムラインを保存</p></div></div><button type="button" onClick={() => exportCharacterJson(character, timeline)}>DOWNLOAD JSON <span>↓</span></button><small>SCHEMA VERSION 2 <i /> .CHARACTER.JSON</small></div></aside>
+        </div>
+        <TimelineKeyframeEditor character={character} timeline={timeline} onTimelineChange={setTimeline} />
+        <footer className="footer"><span>CHARACTER STUDIO <span className="footer-dot">●</span> EARLY ACCESS</span><span>変更内容はプレビューに反映されます</span></footer>
+      </div>
+    </main>
+  );
+}
